@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;900&family=Rajdhani:wght@300;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --neon: #168acf;
+            --bg-dark: #080808;
+            --transition: all 0.8s cubic-bezier(0.23, 1, 0.32, 1);
+        }
+
+        /* Smooth scrolling for anchor links */
+        html { scroll-behavior: smooth; }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+       
+
+        .slider {
+            position: relative;
+            height: 90vh;
+            width: 100vw;
+            display: flex;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        /* --- BACKGROUND LAYER --- */
+        .bg-container {
+            position: absolute;
+            inset: 0;
+            z-index: -1;
+        }
+
+        .bg-slide {
+            position: absolute;
+            inset: 0;
+            background-size: cover;
+            background-position: center;
+            opacity: 0;
+            transform: scale(1.1);
+            transition: opacity 1s ease, transform 6s linear;
+        }
+
+        .bg-slide.active {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        .overlay {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(90deg, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.4) 50%, transparent 100%);
+        }
+
+        /* --- CONTENT LAYER --- */
+        .content {
+            max-width: 1280px;
+            width: 100%;
+            z-index: 10;
+            margin: 0 auto;
+            padding: 0 50px;
+        }
+
+        .brand-label {
+            font-family: 'Orbitron', sans-serif;
+            color: var(--neon);
+            font-size: 0.7rem;
+            letter-spacing: 5px;
+            text-transform: uppercase;
+            margin-bottom: 10px;
+            display: block;
+        }
+
+        .title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: clamp(2.2rem, 5vw, 4.5rem);
+            font-weight: 900;
+            font-style: italic;
+            text-transform: uppercase;
+            line-height: 0.9;
+            margin-bottom: 30px;
+            color: #fff;
+            text-shadow: 0 0 20px rgba(255,255,255,0.2);
+            opacity: 0;
+            transform: translateX(-50px);
+        }
+
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(15px);
+            border-left: 4px solid var(--neon);
+            padding: 40px;
+            clip-path: polygon(0% 0%, 95% 0%, 100% 20%, 100% 100%, 5% 100%, 0% 80%);
+            opacity: 0;
+            transform: translateY(30px);
+            max-width: 600px;
+        }
+
+        .glass-panel p {
+            font-size: 1.1rem;
+            margin-bottom: 25px;
+            color: #ccc;
+            line-height: 1.6;
+        }
+
+        .cta-btn {
+            background: var(--neon);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            font-weight: 700;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.8rem;
+            letter-spacing: 1px;
+            clip-path: polygon(10% 0, 100% 0, 90% 100%, 0 100%);
+            cursor: pointer;
+            transition: 0.3s ease;
+        }
+
+        .cta-btn:hover {
+            filter: brightness(1.2);
+            padding: 12px 40px;
+        }
+
+        /* --- NAVIGATION --- */
+        .nav-bar {
+            position: absolute;
+            bottom: 40px;
+            left: 0;
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            padding: 0 20px;
+            z-index: 20;
+        }
+
+        .nav-item {
+            position: relative;
+            width: 180px;
+            height: 60px;
+            background: rgba(255,255,255,0.05);
+            cursor: pointer;
+            overflow: hidden;
+            border: 1px solid rgba(255,255,255,0.1);
+            transition: var(--transition);
+        }
+
+        .nav-item.active {
+            background: var(--neon);
+            clip-path: polygon(0 0, 90% 0, 100% 30%, 100% 100%, 10% 100%, 0 70%);
+            border: none;
+        }
+
+        .nav-item img {
+            width: 100%; height: 100%; object-fit: cover;
+            opacity: 0.3; transition: 0.5s;
+        }
+
+        .nav-item.active img { opacity: 0.4; filter: grayscale(1); mix-blend-mode: multiply; }
+
+        .nav-info {
+            position: absolute;
+            bottom: 8px; left: 10px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.6rem;
+            color: #fff;
+            pointer-events: none;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .nav-item.active .nav-info { color: #fff; font-weight: 900; }
+
+        /* --- ANIMATIONS --- */
+        .active-content .title { animation: reveal 0.8s 0.2s ease forwards; }
+        .active-content .glass-panel { animation: reveal 0.8s 0.4s ease forwards; }
+
+        @keyframes reveal {
+            to { opacity: 1; transform: translate(0); }
+        }
+
+        @media (max-width: 768px) {
+            .slider { align-items: flex-start; padding-top: 10vh; }
+            .nav-bar { flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; }
+            .nav-item { flex: 0 0 140px; }
+            .title { font-size: 2.2rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="slider">
+        <div class="bg-container" id="bgContainer"></div>
+        <div class="overlay"></div>
+
+        <div class="content" id="contentArea">
+            <span class="brand-label">Advanced Surgical Care</span>
+            <h1 class="title" id="title">Precision You Can Trust</h1>
+            <div class="glass-panel">
+                <p id="desc">...</p>
+                <a href="#" id="btnLink">
+                    <button class="cta-btn" id="mainBtn">View Procedures</button>
+                </a>
+            </div>
+        </div>
+
+        <div class="nav-bar" id="navbar"></div>
+    </div>
+
+    <script>
+        const slides = [
+            { 
+                navTitle: "Procedures", 
+                title: "Advanced Surgical Precision", 
+                desc: "Specialized orthopedic, podiatry, and pain management procedures delivered with meticulous detail.", 
+                img: "https://linen-wolf-840621.hostingersite.com/wp-content/uploads/2026/01/28185.jpg?auto=format&fit=crop&w=1600",
+                btn: "Explore Procedures",
+                link: "#procedures" // ID of the section
+            },
+            { 
+                navTitle: "Our Team", 
+                title: "Expertise You Can Personalize", 
+                desc: "Meet our board-certified physicians dedicated to providing a boutique, white-glove experience.", 
+                img: "https://linen-wolf-840621.hostingersite.com/wp-content/uploads/2026/01/2148199479.jpg?auto=format&fit=crop&w=1600",
+                btn: "Meet Your Care Team",
+                link: "#physicians"
+            },
+            { 
+                navTitle: "Resources", 
+                title: "Guided Recovery & Care", 
+                desc: "Reduce anxiety with clear information on what to expect before, during, and after your surgery.", 
+                img: "https://linen-wolf-840621.hostingersite.com/wp-content/uploads/2026/01/27310.jpg?auto=format&fit=crop&w=1600",
+                btn: "Patient Resources",
+                link: "#patient-info"
+            },
+            { 
+                navTitle: "Insurance", 
+                title: "Clarity in Every Detail", 
+                desc: "Transparent insurance and billing information designed to support your peace of mind.", 
+                img: "https://linen-wolf-840621.hostingersite.com/wp-content/uploads/2026/01/1509.jpg?auto=format&fit=crop&w=1600",
+                btn: "Insurance Info",
+                link: "#insurance"
+            },
+            { 
+                navTitle: "Contact Us", 
+                title: "Begin Your Healing Journey", 
+                desc: "Located in Providence, UT, our facility is designed for serenity and rapid healing.", 
+                img: "https://linen-wolf-840621.hostingersite.com/wp-content/uploads/2026/01/47893327_logo_make_11_06_2023_171-1-scaled.jpg?auto=format&fit=crop&w=1600",
+                btn: "Schedule a Visit",
+                link: "#contact"
+            }
+        ];
+
+        let current = 0;
+        let autoPlayTimer;
+
+        function init() {
+            const bgContainer = document.getElementById('bgContainer');
+            const navbar = document.getElementById('navbar');
+
+            slides.forEach((slide, idx) => {
+                const div = document.createElement('div');
+                div.className = `bg-slide ${idx === 0 ? 'active' : ''}`;
+                div.style.backgroundImage = `url(${slide.img})`;
+                bgContainer.appendChild(div);
+
+                const nav = document.createElement('div');
+                nav.className = `nav-item ${idx === 0 ? 'active' : ''}`;
+                nav.innerHTML = `
+                    <img src="${slide.img}">
+                    <div class="nav-info">0${idx+1} <b>${slide.navTitle}</b></div>
+                `;
+                nav.onclick = () => {
+                    goTo(idx);
+                    resetTimer();
+                };
+                navbar.appendChild(nav);
+            });
+            updateContent();
+            startTimer();
+        }
+
+        function goTo(idx) {
+            current = idx;
+            const bgs = document.querySelectorAll('.bg-slide');
+            const navs = document.querySelectorAll('.nav-item');
+            
+            bgs.forEach(b => b.classList.remove('active'));
+            navs.forEach(n => n.classList.remove('active'));
+
+            bgs[idx].classList.add('active');
+            navs[idx].classList.add('active');
+            
+            updateContent();
+        }
+
+        function updateContent() {
+            const container = document.getElementById('contentArea');
+            const titleEl = document.getElementById('title');
+            const descEl = document.getElementById('desc');
+            const btnEl = document.getElementById('mainBtn');
+            const linkEl = document.getElementById('btnLink');
+
+            container.classList.remove('active-content');
+            void container.offsetWidth; 
+            
+            titleEl.innerText = slides[current].title;
+            descEl.innerText = slides[current].desc;
+            btnEl.innerText = slides[current].btn;
+            linkEl.setAttribute('href', slides[current].link); // Update link destination
+            
+            container.classList.add('active-content');
+        }
+
+        function startTimer() {
+            autoPlayTimer = setInterval(() => {
+                current = (current + 1) % slides.length;
+                goTo(current);
+            }, 8000);
+        }
+
+        function resetTimer() {
+            clearInterval(autoPlayTimer);
+            startTimer();
+        }
+
+        init();
+    </script>
+</body>
+</html>
