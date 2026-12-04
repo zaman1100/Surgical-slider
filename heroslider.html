@@ -20,8 +20,10 @@
 
         .slider {
             position: relative;
+            isolation: isolate;
             height: 90vh;
-            width: 100vw;
+            min-height: 560px;
+            width: 100%;
             display: flex;
             align-items: center;
             overflow: hidden;
@@ -31,7 +33,7 @@
         .bg-container {
             position: absolute;
             inset: 0;
-            z-index: -1;
+            z-index: 0;
         }
 
         .bg-slide {
@@ -52,6 +54,7 @@
         .overlay {
             position: absolute;
             inset: 0;
+            z-index: 1;
             background: linear-gradient(90deg, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.4) 50%, transparent 100%);
         }
 
@@ -59,7 +62,7 @@
         .content {
             max-width: 1280px;
             width: 100%;
-            z-index: 10;
+            z-index: 2;
             margin: 0 auto;
             padding: 0 50px;
         }
@@ -107,17 +110,26 @@
         }
 
         .cta-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
             background: var(--neon);
             color: white;
-            border: none;
             padding: 12px 30px;
             font-weight: 700;
             font-family: 'Orbitron', sans-serif;
             font-size: 0.8rem;
             letter-spacing: 1px;
+            text-decoration: none;
             clip-path: polygon(10% 0, 100% 0, 90% 100%, 0 100%);
-            cursor: pointer;
             transition: 0.3s ease;
+        }
+
+        .cta-btn:focus-visible,
+        .nav-item:focus-visible,
+        .autoplay-toggle:focus-visible {
+            outline: 3px solid #fff;
+            outline-offset: 4px;
         }
 
         .cta-btn:hover {
@@ -126,6 +138,21 @@
         }
 
         /* --- NAVIGATION --- */
+        .autoplay-toggle {
+            position: absolute;
+            top: 24px;
+            right: 24px;
+            z-index: 3;
+            border: 1px solid rgba(255,255,255,0.65);
+            border-radius: 999px;
+            padding: 9px 16px;
+            background: rgba(0,0,0,0.55);
+            color: #fff;
+            font: 700 0.75rem 'Orbitron', sans-serif;
+            letter-spacing: 0.08em;
+            cursor: pointer;
+        }
+
         .nav-bar {
             position: absolute;
             bottom: 40px;
@@ -135,14 +162,18 @@
             justify-content: center;
             gap: 15px;
             padding: 0 20px;
-            z-index: 20;
+            z-index: 3;
         }
 
         .nav-item {
             position: relative;
-            width: 180px;
+            flex: 0 0 180px;
             height: 60px;
+            padding: 0;
             background: rgba(255,255,255,0.05);
+            color: inherit;
+            font: inherit;
+            text-align: left;
             cursor: pointer;
             overflow: hidden;
             border: 1px solid rgba(255,255,255,0.1);
@@ -185,30 +216,52 @@
 
         @media (max-width: 768px) {
             .slider { align-items: flex-start; padding-top: 10vh; }
-            .nav-bar { flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; }
-            .nav-item { flex: 0 0 140px; }
+            .content { padding: 0 24px 100px; }
+            .glass-panel { padding: 24px; }
+            .nav-bar {
+                bottom: 20px;
+                flex-wrap: nowrap;
+                overflow-x: auto;
+                justify-content: flex-start;
+                scrollbar-width: thin;
+            }
+            .nav-item { flex-basis: 140px; }
+            .autoplay-toggle { top: 16px; right: 16px; }
             .title { font-size: 2.2rem; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            html { scroll-behavior: auto; }
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                scroll-behavior: auto !important;
+                transition-duration: 0.01ms !important;
+            }
+            .title, .glass-panel {
+                opacity: 1;
+                transform: none;
+            }
         }
     </style>
 </head>
 <body>
 
     <div class="slider">
-        <div class="bg-container" id="bgContainer"></div>
-        <div class="overlay"></div>
+        <div class="bg-container" id="bgContainer" aria-hidden="true"></div>
+        <div class="overlay" aria-hidden="true"></div>
+        <button class="autoplay-toggle" id="autoplayToggle" type="button"></button>
 
         <div class="content" id="contentArea">
             <span class="brand-label">Advanced Surgical Care</span>
             <h1 class="title" id="title">Precision You Can Trust</h1>
             <div class="glass-panel">
                 <p id="desc">...</p>
-                <a href="#" id="btnLink">
-                    <button class="cta-btn" id="mainBtn">View Procedures</button>
-                </a>
+                <a class="cta-btn" href="#" id="btnLink">View Procedures</a>
             </div>
         </div>
 
-        <div class="nav-bar" id="navbar"></div>
+        <div class="nav-bar" id="navbar" role="group" aria-label="Choose a slide"></div>
     </div>
 
     <script>
@@ -256,45 +309,75 @@
         ];
 
         let current = 0;
-        let autoPlayTimer;
+        let autoPlayTimer = null;
+        let isPaused = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
         function init() {
             const bgContainer = document.getElementById('bgContainer');
             const navbar = document.getElementById('navbar');
+            const autoplayToggle = document.getElementById('autoplayToggle');
 
             slides.forEach((slide, idx) => {
                 const div = document.createElement('div');
                 div.className = `bg-slide ${idx === 0 ? 'active' : ''}`;
-                div.style.backgroundImage = `url(${slide.img})`;
+                div.style.backgroundImage = `url("${slide.img}")`;
                 bgContainer.appendChild(div);
 
-                const nav = document.createElement('div');
+                const nav = document.createElement('button');
+                nav.type = 'button';
                 nav.className = `nav-item ${idx === 0 ? 'active' : ''}`;
-                nav.innerHTML = `
-                    <img src="${slide.img}">
-                    <div class="nav-info">0${idx+1} <b>${slide.navTitle}</b></div>
-                `;
-                nav.onclick = () => {
+                nav.setAttribute('aria-label', `Show slide ${idx + 1}: ${slide.navTitle}`);
+                nav.setAttribute('aria-pressed', String(idx === 0));
+
+                const thumbnail = document.createElement('img');
+                thumbnail.src = slide.img;
+                thumbnail.alt = '';
+                thumbnail.setAttribute('aria-hidden', 'true');
+                thumbnail.loading = 'lazy';
+                thumbnail.decoding = 'async';
+
+                const info = document.createElement('span');
+                info.className = 'nav-info';
+                info.textContent = `0${idx + 1} ${slide.navTitle}`;
+
+                nav.append(thumbnail, info);
+                nav.addEventListener('click', () => {
                     goTo(idx);
                     resetTimer();
-                };
+                });
                 navbar.appendChild(nav);
             });
+
+            autoplayToggle.addEventListener('click', toggleAutoPlay);
             updateContent();
+            syncAutoPlayToggle();
             startTimer();
+
+            document.addEventListener('visibilitychange', () => {
+                if (document.hidden) {
+                    clearInterval(autoPlayTimer);
+                    autoPlayTimer = null;
+                } else {
+                    startTimer();
+                }
+            });
         }
 
         function goTo(idx) {
-            current = idx;
+            current = (idx + slides.length) % slides.length;
             const bgs = document.querySelectorAll('.bg-slide');
             const navs = document.querySelectorAll('.nav-item');
-            
-            bgs.forEach(b => b.classList.remove('active'));
-            navs.forEach(n => n.classList.remove('active'));
 
-            bgs[idx].classList.add('active');
-            navs[idx].classList.add('active');
-            
+            bgs.forEach((bg, index) => {
+                const isActive = index === current;
+                bg.classList.toggle('active', isActive);
+            });
+            navs.forEach((nav, index) => {
+                const isActive = index === current;
+                nav.classList.toggle('active', isActive);
+                nav.setAttribute('aria-pressed', String(isActive));
+            });
+
             updateContent();
         }
 
@@ -302,29 +385,45 @@
             const container = document.getElementById('contentArea');
             const titleEl = document.getElementById('title');
             const descEl = document.getElementById('desc');
-            const btnEl = document.getElementById('mainBtn');
             const linkEl = document.getElementById('btnLink');
 
             container.classList.remove('active-content');
-            void container.offsetWidth; 
-            
-            titleEl.innerText = slides[current].title;
-            descEl.innerText = slides[current].desc;
-            btnEl.innerText = slides[current].btn;
-            linkEl.setAttribute('href', slides[current].link); // Update link destination
-            
+            void container.offsetWidth;
+
+            titleEl.textContent = slides[current].title;
+            descEl.textContent = slides[current].desc;
+            linkEl.textContent = slides[current].btn;
+            linkEl.href = slides[current].link;
+
             container.classList.add('active-content');
         }
 
+        function syncAutoPlayToggle() {
+            const autoplayToggle = document.getElementById('autoplayToggle');
+            autoplayToggle.textContent = isPaused ? 'Play' : 'Pause';
+            autoplayToggle.setAttribute('aria-pressed', String(!isPaused));
+            autoplayToggle.setAttribute(
+                'aria-label',
+                isPaused ? 'Start automatic slide rotation' : 'Pause automatic slide rotation'
+            );
+        }
+
         function startTimer() {
+            clearInterval(autoPlayTimer);
+            if (isPaused || document.hidden) return;
+
             autoPlayTimer = setInterval(() => {
-                current = (current + 1) % slides.length;
-                goTo(current);
+                goTo(current + 1);
             }, 8000);
         }
 
         function resetTimer() {
-            clearInterval(autoPlayTimer);
+            startTimer();
+        }
+
+        function toggleAutoPlay() {
+            isPaused = !isPaused;
+            syncAutoPlayToggle();
             startTimer();
         }
 
